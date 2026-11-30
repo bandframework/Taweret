@@ -12,9 +12,8 @@ jobs:
     # packaging.
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04,
-             macos-14, macos-15, macos-26, macos-26-intel]
-        python-version: ["3.14"]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04,
+             macos-15, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     env:
       CLONE_PATH: ${{ github.workspace }}
@@ -26,7 +25,7 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v4.0.1
         with:
           miniconda-version: "latest"
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
           auto-update-conda: true
           channels: conda-forge
           conda-remove-defaults: true

@@ -17,7 +17,7 @@ jobs:
     # PyPI/pip.
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, macos-15, macos-26, macos-26-intel]
         mpi_impl: ["openmpi", "mpich"]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         exclude:
@@ -78,11 +78,7 @@ jobs:
     # Use local editable/developer mode installation so that we are testing such
     # installations.  For some code coverage services, this can also improve
     # the information that they present through their web interface.
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.14"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     env:
       CLONE_PATH:    ${{ github.workspace }}
       # These two are used internally by tox
@@ -90,10 +86,10 @@ jobs:
       COVERAGE_HTML: ${{ github.workspace }}/htmlcov
     steps:
       - uses: actions/checkout@v7
-      - name: Setup Python ${{ matrix.python-version }}
+      - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
       - name: Install OpenMPI
         run: |
           sudo apt-get update

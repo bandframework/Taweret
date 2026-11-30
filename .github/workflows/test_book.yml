@@ -12,18 +12,14 @@ jobs:
   # This failed with Python 3.14 with semaphore lock failures in the
   # multiprocessing package.
   build:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.13"]
+    runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
 
-    - name: Set up Python ${{ matrix.python-version }}
+    - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: ${{ matrix.python-version}}
+        python-version: "3.13"
 
     - name: Install OpenMPI
       run: |

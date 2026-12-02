@@ -10,9 +10,6 @@ on:
 jobs:
   # Python version should be maintained consistent with value in pyproject.toml,
   # tox.ini, etc.
-  #
-  # Since the main test action is installing MPI implementations manually using
-  # OS package managers, we have this action install MPI via PyPI/pip.
   tests:
     strategy:
       matrix:
@@ -29,16 +26,9 @@ jobs:
       - name: Setup base Python environment
         run: $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ runner.os }}
       - name: Install ${{ matrix.mpi_impl }}
-        run: |
-          if   [ "${{ matrix.mpi_impl }}" = "openmpi" ]; then
-             python -m pip install openmpi
-          elif [ "${{ matrix.mpi_impl }}" = "mpich" ]; then
-             python -m pip install mpich
-          else
-             echo "Cannot install ${{ matrix.mpi_impl }}"
-             exit 1
-          fi
-          python -m pip list
+        uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: ${{ matrix.mpi_impl }}
       # MPICH usage can fail due to UCX issues:
       #   https://github.com/underworldcode/underworld3/issues/461
       - name: Set MPICH env vars

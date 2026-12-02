@@ -12,8 +12,7 @@ jobs:
     # packaging.
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04,
-             macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     env:
       CLONE_PATH: ${{ github.workspace }}

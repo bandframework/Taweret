@@ -17,13 +17,9 @@ jobs:
     # PyPI/pip.
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
         mpi_impl: ["openmpi", "mpich"]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
-        exclude:
-          # See similar tests for openbtmixing for more info.
-          - os: ubuntu-24.04
-            mpi_impl: "mpich"
     runs-on: ${{ matrix.os }}
     env:
       CLONE_PATH: ${{ github.workspace }}
@@ -34,28 +30,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install ${{ matrix.mpi_impl }}
+        uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: ${{ matrix.mpi_impl }}
+      # MPICH usage can fail due to UCX issues:
+      #   https://github.com/underworldcode/underworld3/issues/461
+      - name: Set MPICH env vars
+        if: ${{ matrix.mpi_impl == 'mpich' }}
         run: |
-          if   [ "${{ runner.os }}" = "Linux" ]; then
-             sudo apt-get update
-             if   [ "${{ matrix.mpi_impl }}" = "openmpi" ]; then
-                sudo apt-get -y install openmpi-bin libopenmpi-dev
-             elif [ "${{ matrix.mpi_impl }}" = "mpich" ]; then
-                sudo apt-get -y install mpich libmpich-dev
-             else
-                echo "Cannot install ${{ matrix.mpi_impl }} for Linux"
-                exit 1
-             fi
-          elif [ "${{ runner.os }}" = "macOS" ]; then
-             brew update
-             if   [ "${{ matrix.mpi_impl }}" = "openmpi" ]; then
-                brew install open-mpi
-             elif [ "${{ matrix.mpi_impl }}" = "mpich" ]; then
-                brew install mpich
-             else
-                echo "Cannot install ${{ matrix.mpi_impl }} for macOS"
-                exit 1
-             fi
-          fi
+          echo "UCX_TLS=tcp,self,sm" >> "$GITHUB_ENV"
+          echo "UCX_NET_DEVICES=lo" >> "$GITHUB_ENV"
       - name: Setup base Python environment
         run: $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ runner.os }}
       - name: Run tests without coverage
@@ -63,6 +47,8 @@ jobs:
           which mpirun || echo "Cannot find the MPI installation"
           which mpicxx || echo "Cannot find the MPI compiler wrapper"
           mpicxx -show || echo "Cannot check the MPI wrapper specification"
+          echo $UCX_TLS
+          echo $UCX_NET_DEVICES
           echo " "
           pushd $CLONE_PATH
           # Since the package is pure Python, the binary wheel should be
@@ -78,11 +64,7 @@ jobs:
     # Use local editable/developer mode installation so that we are testing such
     # installations.  For some code coverage services, this can also improve
     # the information that they present through their web interface.
-    strategy:
-      matrix:
-        os: [ubuntu-latest]
-        python-version: ["3.14"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     env:
       CLONE_PATH:    ${{ github.workspace }}
       # These two are used internally by tox
@@ -90,17 +72,17 @@ jobs:
       COVERAGE_HTML: ${{ github.workspace }}/htmlcov
     steps:
       - uses: actions/checkout@v7
-      - name: Setup Python ${{ matrix.python-version }}
+      - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install OpenMPI
-        run: |
-          sudo apt-get update
-          sudo apt-get -y install openmpi-bin libopenmpi-dev
+          python-version: "3.14"
+      - name: Install Open MPI
+        uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: "openmpi"
       - name: Setup base Python environment
         run: |
-          $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ matrix.os }}
+          $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ runner.os }}
       - name: Run tests with coverage
         run: |
           pushd $CLONE_PATH

@@ -25,17 +25,13 @@ on:
 
 jobs:
   build: 
-    strategy:
-      matrix:
-        os: [ubuntu-24.04]
-        python-version: ["3.14"]
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Setup Python ${{ matrix.python-version }}
+      - name: Setup Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
       - name: Setup base Python environment
         run: |
           $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ runner.os }}
@@ -57,7 +53,8 @@ jobs:
     needs: [build]
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-26, macos-26-intel]
+        mpi_impl: ["openmpi", "mpich"]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
         python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     runs-on: ${{ matrix.os }}
     steps:
@@ -66,15 +63,17 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Install OpenMPI
+      - name: Install ${{ matrix.mpi_impl }}
+        uses: mpi4py/setup-mpi@v1
+        with:
+          mpi: ${{ matrix.mpi_impl }}
+      # MPICH usage can fail due to UCX issues:
+      #   https://github.com/underworldcode/underworld3/issues/461
+      - name: Set MPICH env vars
+        if: ${{ matrix.mpi_impl == 'mpich' }}
         run: |
-          if   [ "${{ runner.os }}" == "Linux" ]; then
-             sudo apt-get update
-             sudo apt-get -y install openmpi-bin libopenmpi-dev
-          elif [ "${{ runner.os }}" == "macOS" ]; then
-             /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-             brew install open-mpi
-          fi
+          echo "UCX_TLS=tcp,self,sm" >> "$GITHUB_ENV"
+          echo "UCX_NET_DEVICES=lo" >> "$GITHUB_ENV"
       - name: Setup base Python environment
         run: |
           $CLONE_PATH/.github/workflows/setup_base_python.sh ${{ runner.os }}
@@ -86,6 +85,11 @@ jobs:
         run: |
           distribution=$CLONE_PATH/dist/[Tt]aweret-*.tar.gz
           venv=$CLONE_PATH/TestSrc
+          which mpirun || echo "Cannot find the MPI installation"
+          which mpicxx || echo "Cannot find the MPI compiler wrapper"
+          mpicxx -show || echo "Cannot check the MPI wrapper specification"
+          echo $UCX_TLS
+          echo $UCX_NET_DEVICES
           which python
           echo
           # Run in clean virtual environment
@@ -107,6 +111,11 @@ jobs:
         run: |
           distribution=$CLONE_PATH/dist/[Tt]aweret-*-py3-none-any.whl
           venv=$CLONE_PATH/TestWheel
+          which mpirun || echo "Cannot find the MPI installation"
+          which mpicxx || echo "Cannot find the MPI compiler wrapper"
+          mpicxx -show || echo "Cannot check the MPI wrapper specification"
+          echo $UCX_TLS
+          echo $UCX_NET_DEVICES
           which python
           echo
           # Run in clean virtual environment

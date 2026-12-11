@@ -11,6 +11,12 @@ on:
       - main 
     workflow_dispatch:
 
+# Temporarily pause new actions triggered by pushes to main while actions from a
+# previous push to main are running.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # This failed with Python 3.14 with semaphore lock failures in the
   # multiprocessing package.

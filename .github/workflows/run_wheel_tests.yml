@@ -5,6 +5,14 @@ on:
   pull_request:
     branches: [main]
 
+# Cancel actions triggered by a PR on updates to that same PR, but never cancel
+# actions already running due to pushes to main.  Instead temporarily pause new
+# actions triggered by pushes to main while actions from a previous push to main
+# are running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   tests:
     #####----- RUN FULL TEST SUITE WITHOUT COVERAGE

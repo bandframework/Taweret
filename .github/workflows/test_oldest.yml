@@ -16,7 +16,7 @@ jobs:
   tests:
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, macos-14, macos-15, macos-26, macos-26-intel]
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-26.04, macos-15, macos-26]
         mpi_impl: ["openmpi", "mpich"]
         python-version: ["3.10"]
     runs-on: ${{ matrix.os }}
@@ -39,11 +39,20 @@ jobs:
              exit 1
           fi
           python -m pip list
+      # MPICH usage can fail due to UCX issues:
+      #   https://github.com/underworldcode/underworld3/issues/461
+      - name: Set MPICH env vars
+        if: ${{ matrix.mpi_impl == 'mpich' }}
+        run: |
+          echo "UCX_TLS=tcp,self,sm" >> "$GITHUB_ENV"
+          echo "UCX_NET_DEVICES=lo" >> "$GITHUB_ENV"
       - name: Run tests
         run: |
           which mpirun || echo "Cannot find the MPI installation"
           which mpicxx || echo "Cannot find the MPI compiler wrapper"
           mpicxx -show || echo "Cannot check the MPI wrapper specification"
+          echo $UCX_TLS
+          echo $UCX_NET_DEVICES
           pushd $CLONE_PATH
           tox -r -e oldest
           popd

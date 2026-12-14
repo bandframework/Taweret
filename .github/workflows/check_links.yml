@@ -15,6 +15,14 @@ on:
     - cron:     "41 3 * * 0"
       timezone: "America/Chicago"
 
+# Cancel actions triggered by a PR on updates to that same PR, but never cancel
+# actions already running due to pushes to main.  Instead temporarily pause new
+# actions triggered by pushes to main while actions from a previous push to main
+# are running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   # Limit network activity concurrency to try to avoid hitting rate limit
   # rejections (Error 429):
